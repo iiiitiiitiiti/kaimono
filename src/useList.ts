@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   increment,
   onSnapshot,
@@ -14,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { getDb } from "./firebase";
 import { createBatcher, sendDiscord } from "./notify";
+import { isDue, type Todo } from "./todo";
 import {
   cleanWebhook,
   historyId,
@@ -67,12 +69,35 @@ function toLog(id: string, d: DocumentData): AddLog {
   };
 }
 
+function toTodo(id: string, d: DocumentData): Todo {
+  return {
+    id,
+    title: String(d.title ?? ""),
+    note: typeof d.note === "string" ? d.note : "",
+    due: isDue(d.due) ? d.due : "",
+    assignee: typeof d.assignee === "string" ? d.assignee : "",
+    addedBy: typeof d.addedBy === "string" ? d.addedBy : "",
+    done: d.done === true,
+    createdAt: toMillis(d.createdAt),
+    doneAt: d.doneAt ? toMillis(d.doneAt) : null,
+  };
+}
+
+/** やることを足す・直すときに渡す中身 */
+export interface TodoFields {
+  title: string;
+  note: string;
+  due: string;
+  assignee: string;
+}
+
 /** 一度に消す古い追加履歴の上限（1回の書き込みにまとめられる数に収める） */
 const PRUNE_MAX = 400;
 
 /** 2人で共有するリストを購読し、書き込み操作を返す */
 export function useList(listKey: string, onWriteError: () => void) {
   const [items, setItems] = useState<Item[]>([]);
+  const [todos, setTodos] = useState<Todo[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [logs, setLogs] = useState<AddLog[]>([]);
   const [stores, setStores] = useState<Section[]>([]);
@@ -92,6 +117,7 @@ export function useList(listKey: string, onWriteError: () => void) {
     return {
       db,
       items: collection(db, "lists", listKey, "items"),
+      todos: collection(db, "lists", listKey, "todos"),
       history: collection(db, "lists", listKey, "history"),
       log: collection(db, "lists", listKey, "log"),
       stores: collection(db, "lists", listKey, "stores"),
@@ -159,6 +185,12 @@ export function useList(listKey: string, onWriteError: () => void) {
       },
       (e) => console.error("自分で入れたお店を読めませんでした", e),
     );
+    // やること。読めなくても買う物のリストは使えるようにする（fail を通さない）
+    const unTodos = onSnapshot(
+      refs.todos,
+      (snap) => setTodos(snap.docs.map((d) => toTodo(d.id, d.data({ serverTimestamps: "estimate" })))),
+      (e) => console.error("やることを読めませんでした", e),
+    );
     // 知らせの設定。読めなくてもリストは使えるようにする
     const unNotify = onSnapshot(
       refs.notify,
@@ -173,6 +205,7 @@ export function useList(listKey: string, onWriteError: () => void) {
     return () => {
       window.clearTimeout(timer);
       unNotify();
+      unTodos();
       unItems();
       unHistory();
       unLog();
@@ -286,6 +319,53 @@ export function useList(listKey: string, onWriteError: () => void) {
         }
         run(batch.commit());
       },
+      addTodo(f: TodoFields, addedBy: string) {
+        const ref = doc(refs.todos);
+        const data: DocumentData = { title: f.title, done: false, createdAt: serverTimestamp() };
+        if (f.note) data.note = f.note;
+        if (isDue(f.due)) data.due = f.due;
+        if (f.assignee) data.assignee = f.assignee;
+        if (addedBy) data.addedBy = addedBy;
+        run(setDoc(ref, data));
+        return ref.id;
+      },
+      toggleTodo(todo: Todo) {
+        run(
+          updateDoc(doc(refs.todos, todo.id), {
+            done: !todo.done,
+            doneAt: todo.done ? null : serverTimestamp(),
+          }),
+        );
+      },
+      editTodo(todo: Todo, f: TodoFields) {
+        run(
+          updateDoc(doc(refs.todos, todo.id), {
+            title: f.title,
+            note: f.note,
+            due: isDue(f.due) ? f.due : deleteField(),
+            assignee: f.assignee ? f.assignee : deleteField(),
+          }),
+        );
+      },
+      removeTodos(list: Todo[]) {
+        const batch = writeBatch(refs.db);
+        for (const t of list) batch.delete(doc(refs.todos, t.id));
+        run(batch.commit());
+      },
+      /** 消したやることを元に戻す（取り消し用） */
+      restoreTodos(list: Todo[]) {
+        const batch = writeBatch(refs.db);
+        for (const t of list) {
+          const data: DocumentData = { title: t.title, done: t.done, createdAt: Timestamp.fromMillis(t.createdAt) };
+          if (t.note) data.note = t.note;
+          if (isDue(t.due)) data.due = t.due;
+          if (t.assignee) data.assignee = t.assignee;
+          if (t.addedBy) data.addedBy = t.addedBy;
+          if (t.doneAt != null) data.doneAt = Timestamp.fromMillis(t.doneAt);
+          batch.set(doc(refs.todos, t.id), data);
+        }
+        run(batch.commit());
+      },
       /** Discord のウェブフック URL を入れる。null なら知らせを止める */
       setWebhook(url: string | null) {
         run(url ? setDoc(refs.notify, { discord: url }) : deleteDoc(refs.notify));
@@ -311,5 +391,5 @@ export function useList(listKey: string, onWriteError: () => void) {
     };
   }, [refs, onWriteError, batcher]);
 
-  return { items, history, logs, stores, webhook, state, actions };
+  return { items, todos, history, logs, stores, webhook, state, actions };
 }

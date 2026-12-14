@@ -292,6 +292,48 @@ body:has(.app) {
   color: var(--muted);
   font-size: 0.9rem;
 }
+/* 買う物とやることの切り替え */
+.tabs {
+  display: flex;
+  gap: 4px;
+  max-width: var(--w);
+  margin: 0 auto;
+  padding: 0 12px 8px;
+}
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.tab[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.tab-count {
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
 
 /* ---------- リスト ---------- */
 
@@ -397,6 +439,12 @@ body:has(.app) {
 .sec-8 { --dot: var(--s8); }
 .sec-9 { --dot: var(--s9); }
 .sec-custom { --dot: var(--sc); }
+/* やることの見出し（期限ごと） */
+.todo-overdue { --dot: var(--danger); color: var(--danger); }
+.todo-today { --dot: #e8890c; }
+.todo-tomorrow { --dot: var(--s2); }
+.todo-later { --dot: var(--s5); }
+.todo-none { --dot: var(--s9); }
 
 .items {
   margin: 0;
@@ -552,6 +600,18 @@ body:has(.app) {
   font-size: 0.85rem;
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+/* やることの期限 */
+.due {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.due-overdue {
+  color: var(--danger);
+}
+.item.checked .due {
+  font-weight: 400;
 }
 .item.checked .name {
   color: var(--muted);
@@ -797,6 +857,12 @@ body:has(.app) {
   color: var(--accent-strong);
   font-weight: 700;
 }
+.picker-hint {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
 .adder .extra input {
   flex: 1;
   min-width: 0;
@@ -878,6 +944,20 @@ body:has(.app) {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--muted);
+}
+/* 入力欄とボタンを並べる項目（期限） */
+.fields .field {
+  display: grid;
+  gap: 4px;
+}
+.fields .field > label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.fields .field input {
+  flex: 1;
+  min-width: 0;
 }
 .fields p {
   margin: 0;

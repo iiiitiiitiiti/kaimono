@@ -51,6 +51,20 @@ service cloud.firestore {
         && d.at is timestamp;
     }
 
+    // やること（2人で共有する ToDo）。期限は YYYY-MM-DD（src/todo.ts の DUE_PATTERN と揃える）
+    function validTodo(d) {
+      return d.keys().hasAll(["title", "done", "createdAt"])
+        && d.keys().hasOnly(["title", "note", "due", "assignee", "addedBy", "done", "createdAt", "doneAt"])
+        && shortString(d.title, 1, 60)
+        && (!("note" in d) || shortString(d.note, 0, 100))
+        && (!("due" in d) || (d.due is string && d.due.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")))
+        && (!("assignee" in d) || shortString(d.assignee, 0, 20))
+        && (!("addedBy" in d) || shortString(d.addedBy, 0, 20))
+        && d.done is bool
+        && d.createdAt is timestamp
+        && (!("doneAt" in d) || d.doneAt == null || d.doneAt is timestamp);
+    }
+
     // 足した物を知らせる Discord のウェブフック URL（src/model.ts の WEBHOOK_PATTERN と揃える）
     function validNotify(d) {
       return d.keys().hasAll(["discord"]) && d.keys().hasOnly(["discord"])
@@ -72,6 +86,11 @@ service cloud.firestore {
     match /lists/{key}/stores/{storeId} {
       allow read, delete: if isOurList(key);
       allow create, update: if isOurList(key) && validStore(request.resource.data);
+    }
+
+    match /lists/{key}/todos/{todoId} {
+      allow read, delete: if isOurList(key);
+      allow create, update: if isOurList(key) && validTodo(request.resource.data);
     }
 
     // 知らせの設定（今は notify の1件だけ）
