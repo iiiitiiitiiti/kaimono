@@ -184,7 +184,7 @@ function NameSetup({ onDone }: { onDone: (name: string) => void }) {
     <main className="center-screen">
       <Logo />
       <h1>あなたの呼び名</h1>
-      <p>足した物の横に出ます。</p>
+      <p>足した物の横とやることの担当に出ます。</p>
       <form
         className="link-form"
         onSubmit={(e) => {
@@ -246,9 +246,12 @@ function ListScreen({
   // 買う物とやることの切り替え。最後に見た方を端末に覚える（どちらの残りの数もタブに出すので、隠れて気づかないことはない）
   const [tab, setTabState] = useState<Tab>(() => (read(STORE_TAB) === "todo" ? "todo" : "shop"));
   const setTab = (t: Tab) => {
+    if (t === tab) return;
     write(STORE_TAB, t);
     setSwiped(null);
     setTabState(t);
+    // 2つのリストで同じ欄をスクロールしているので、切り替えたら先頭から見せる
+    document.querySelector(".list-area")?.scrollTo({ top: 0 });
   };
   // 期限の「今日」。開いたまま日をまたいでも合うよう、画面に戻ったときと1分ごとに取り直す
   const [now, setNow] = useState(() => Date.now());
@@ -1488,7 +1491,7 @@ function NotifyFold({
       <summary>Discord に知らせる{webhook ? "（オン）" : ""}</summary>
       {webhook ? (
         <>
-          <p className="muted">足した物を Discord に知らせています</p>
+          <p className="muted">足した買うものを Discord に知らせています</p>
           <div className="row">
             <button
               className="btn"
@@ -1635,9 +1638,9 @@ function MenuDialog({
         <NotifyFold webhook={webhook} onSet={onSetWebhook} onTest={onTestWebhook} onToast={onToast} />
 
         <details className="fold">
-          <summary>追加履歴（{logCount}）</summary>
+          <summary>買うものの追加履歴（{logCount}）</summary>
           {days.length === 0 ? (
-            <p className="muted">まだありません。足した物がここに残ります</p>
+            <p className="muted">まだありません。足した買うものがここに残ります</p>
           ) : (
             <div className="log">
               {days.map((day) => (
