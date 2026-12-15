@@ -375,8 +375,8 @@ function ListScreen({
       <header className="top">
         <div className="top-inner">
           <h1 className="title">
-            <Logo small />
-            かいもの
+            <Logo small check={tab === "todo"} />
+            {tab === "todo" ? "やること" : "かいもの"}
           </h1>
           <p className="count" aria-live="polite">
             {state === "ready"
@@ -1769,12 +1769,25 @@ function Toast({ toast, onDone }: { toast: ToastState; onDone: () => void }) {
 
 /* ---------- アイコン ---------- */
 
-function Logo({ small = false }: { small?: boolean }) {
+function Logo({ small = false, check = false }: { small?: boolean; check?: boolean }) {
   return (
     <svg className={small ? "logo small" : "logo"} viewBox="0 0 64 64" aria-hidden="true">
       <rect width="64" height="64" rx="16" fill="var(--accent)" />
-      <path d="M17 24h30l-3 22a4 4 0 0 1-4 3.5H24A4 4 0 0 1 20 46z" fill="var(--accent-text)" />
-      <path d="M25 24a7 7 0 0 1 14 0" fill="none" stroke="var(--accent-text)" strokeWidth="4" strokeLinecap="round" />
+      {check ? (
+        <path
+          d="M19 33l9 9 17-19"
+          fill="none"
+          stroke="var(--accent-text)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <>
+          <path d="M17 24h30l-3 22a4 4 0 0 1-4 3.5H24A4 4 0 0 1 20 46z" fill="var(--accent-text)" />
+          <path d="M25 24a7 7 0 0 1 14 0" fill="none" stroke="var(--accent-text)" strokeWidth="4" strokeLinecap="round" />
+        </>
+      )}
     </svg>
   );
 }
