@@ -195,12 +195,6 @@ export function suggestions(history: HistoryEntry[], items: Item[], query: strin
     .slice(0, limit);
 }
 
-/** 同じ物がまだ買われずにリストにあれば返す */
-export function findOpenDuplicate(items: Item[], name: string): Item | undefined {
-  const key = nameKey(name);
-  return items.find((i) => !i.checked && nameKey(i.name) === key);
-}
-
 /** 足した人ごとの色（名前から決める） */
 const PERSON_COLORS = 6;
 export function personColor(name: string): number {

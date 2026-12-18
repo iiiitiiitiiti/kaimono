@@ -9,7 +9,6 @@
   --accent-text: #ffffff;
   --accent-soft: #e6f3ec;
   --danger: #c0392b;
-  --flash: #fff3c4;
   --shadow: 0 10px 30px -14px rgb(30 40 30 / 30%);
   --focus: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
   --radius: 16px;
@@ -525,9 +524,6 @@ body:has(.app) {
 .item :focus-visible {
   box-shadow: inset 0 0 0 3px var(--accent);
 }
-.item.flash {
-  background: var(--flash);
-}
 
 .check {
   flex: none;
@@ -714,7 +710,7 @@ body:has(.app) {
 .basket .items {
   background: var(--bg);
 }
-.basket .item:not(.flash) {
+.basket .item {
   background: var(--bg);
 }
 .basket .name {

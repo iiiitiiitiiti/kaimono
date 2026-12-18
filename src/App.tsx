@@ -7,7 +7,6 @@ import {
   cleanStore,
   cleanWebhook,
   customStores,
-  findOpenDuplicate,
   groupBySection,
   guessSection,
   keyFromHash,
@@ -31,7 +30,6 @@ import { flushSync } from "react-dom";
 import {
   doneTodos,
   dueLabel,
-  findOpenTodo,
   groupTodos,
   personChoices,
   isDue,
@@ -276,7 +274,6 @@ function ListScreen({
   const [editing, setEditing] = useState<Item | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
-  const [flash, setFlash] = useState<string | null>(null);
   // 左になぞってボタンを出している行（同時に開くのは1行だけ）
   const [swiped, setSwiped] = useState<string | null>(null);
   useEffect(() => {
@@ -354,15 +351,6 @@ function ListScreen({
     if (list.length === 0) return;
     actions.remove(list);
     showToast(message, { label: "取り消す", run: () => actions.restore(list) });
-  };
-
-  const highlight = (id: string) => {
-    // 絞っていて隠れている行なら、先に全部へ戻してから光らせる
-    const target = items.find((i) => i.id === id);
-    if (target && !inShown(target)) flushSync(() => setStore(null));
-    setFlash(id);
-    document.getElementById(`item-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-    window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600);
   };
 
   if (state === "denied") return <NoKey onKey={onKey} denied />;
@@ -445,7 +433,6 @@ function ListScreen({
                       key={t.id}
                       item={todoRow(t)}
                       leaving={leaving.has(t.id)}
-                      flash={flash === t.id}
                       swiped={swiped === t.id}
                       onSwipe={(open) => setSwiped(open ? t.id : null)}
                       onCheck={() => checkTodo(t)}
@@ -476,7 +463,6 @@ function ListScreen({
                       key={t.id}
                       item={todoRow(t)}
                       leaving={false}
-                      flash={flash === t.id}
                       swiped={swiped === t.id}
                       onSwipe={(open) => setSwiped(open ? t.id : null)}
                       onCheck={() => checkTodo(t)}
@@ -532,7 +518,6 @@ function ListScreen({
                       key={item.id}
                       item={itemRow(item)}
                       leaving={leaving.has(item.id)}
-                      flash={flash === item.id}
                       swiped={swiped === item.id}
                       onSwipe={(open) => setSwiped(open ? item.id : null)}
                       onCheck={() => check(item)}
@@ -566,7 +551,6 @@ function ListScreen({
                           key={item.id}
                           item={itemRow(item)}
                           leaving={false}
-                          flash={flash === item.id}
                           swiped={swiped === item.id}
                           onSwipe={(open) => setSwiped(open ? item.id : null)}
                           onCheck={() => check(item)}
@@ -589,15 +573,7 @@ function ListScreen({
           proxyRef={proxyRef}
           people={people}
           now={now}
-          onAdd={(f) => {
-            const dup = findOpenTodo(todos, f.title);
-            if (dup) {
-              highlight(dup.id);
-              showToast(`「${dup.title}」はもう入っています`);
-            } else {
-              actions.addTodo(f, me);
-            }
-          }}
+          onAdd={(f) => actions.addTodo(f, me)}
         />
       ) : (
         <Adder
@@ -607,15 +583,10 @@ function ListScreen({
           history={history}
           stores={storeChoices}
           onAdd={(name, section, note) => {
-            const dup = findOpenDuplicate(items, name);
-            if (dup) {
-              highlight(dup.id);
-              showToast(`「${dup.name}」はもう入っています`);
-            } else {
-              actions.add(name, section, note, me);
-              // 絞っているお店と違う物を足したら、足した物が見えるよう全部に戻す
-              if (shown && section !== shown) setStore(null);
-            }
+            // 同じ名前の物がまだあっても足す（2026-12-18 ユーザー依頼）
+            actions.add(name, section, note, me);
+            // 絞っているお店と違う物を足したら、足した物が見えるよう全部に戻す
+            if (shown && section !== shown) setStore(null);
             return true;
           }}
           onQuickAdd={(h) => {
@@ -713,7 +684,6 @@ const itemRow = (i: Item): RowView => ({ id: i.id, name: i.name, note: i.note, c
 function ItemRow({
   item,
   leaving,
-  flash,
   swiped,
   onSwipe,
   onCheck,
@@ -722,7 +692,6 @@ function ItemRow({
 }: {
   item: RowView;
   leaving: boolean;
-  flash: boolean;
   swiped: boolean;
   onSwipe: (open: boolean) => void;
   onCheck: () => void;
@@ -817,7 +786,7 @@ function ItemRow({
         </div>
         <div
           ref={rowRef}
-          className={`item${checked ? " checked" : ""}${flash ? " flash" : ""}`}
+          className={`item${checked ? " checked" : ""}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerEnd}

@@ -3,7 +3,6 @@ import {
   dateKey,
   doneTodos,
   dueLabel,
-  findOpenTodo,
   groupTodos,
   isDue,
   personChoices,
@@ -112,14 +111,6 @@ describe("doneTodos", () => {
   it("終えたのが新しい順", () => {
     const list = [todo("a", { done: true, doneAt: 1 }), todo("b", { done: true, doneAt: 3 }), todo("c")];
     expect(doneTodos(list).map((t) => t.title)).toEqual(["b", "a"]);
-  });
-});
-
-describe("findOpenTodo", () => {
-  it("まだ終わっていない同じやることを見つける（全角半角・カタカナひらがなは同じ扱い）", () => {
-    const list = [todo("ゴミ出し", { done: true }), todo("ごみだし")];
-    expect(findOpenTodo(list, "ゴミダシ")?.title).toBe("ごみだし");
-    expect(findOpenTodo([todo("ゴミ出し", { done: true })], "ゴミ出し")).toBeUndefined();
   });
 });
 

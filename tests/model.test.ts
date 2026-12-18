@@ -10,7 +10,6 @@ import {
   checkedItems,
   cleanName,
   dayLabel,
-  findOpenDuplicate,
   groupBySection,
   guessSection,
   historyId,
@@ -184,14 +183,6 @@ describe("suggestions", () => {
   it("入力で絞り込み、前方一致を先にする", () => {
     const s = suggestions([hist({ name: "牛乳", count: 1 }), hist({ name: "ぎゅうにく", count: 9 }), hist({ name: "こぎゅう", count: 20 })], [], "ぎゅう");
     expect(s.map((h) => h.name)).toEqual(["ぎゅうにく", "こぎゅう"]);
-  });
-});
-
-describe("findOpenDuplicate", () => {
-  it("未チェックの同じ物だけを見つける", () => {
-    const items = [item({ id: "1", name: "トマト", checked: true }), item({ id: "2", name: "とまと" })];
-    expect(findOpenDuplicate(items, "トマト")?.id).toBe("2");
-    expect(findOpenDuplicate([items[0]], "トマト")).toBeUndefined();
   });
 });
 

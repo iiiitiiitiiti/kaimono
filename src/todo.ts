@@ -1,5 +1,4 @@
 // やること（2人で共有する ToDo）の決まりごと。画面と保存先には依存しない
-import { nameKey } from "./model";
 
 export interface Todo {
   id: string;
@@ -110,12 +109,6 @@ export function groupTodos(todos: Todo[], now: number): TodoGroup[] {
 /** 終わったやること。終えたのが新しい順 */
 export function doneTodos(todos: Todo[]): Todo[] {
   return todos.filter((t) => t.done).sort((a, b) => (b.doneAt ?? b.createdAt) - (a.doneAt ?? a.createdAt));
-}
-
-/** 同じやることがまだ終わらずにあれば返す */
-export function findOpenTodo(todos: Todo[], title: string): Todo | undefined {
-  const key = nameKey(title);
-  return todos.find((t) => !t.done && nameKey(t.title) === key);
 }
 
 /**
